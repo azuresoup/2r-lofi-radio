@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2R lofi radio</title>
+<meta name="description" content="Уютное радио для учёбы и работы">
+<meta property="og:type" content="website">
+<meta property="og:title" content="2R lofi radio">
+<meta property="og:description" content="Уютное радио для учёбы и работы">
+<meta property="og:url" content="https://azuresoup.github.io/2r-lofi-radio/">
+<meta property="og:image" content="https://azuresoup.github.io/2r-lofi-radio/assets/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#24130d;color:#fff1dc;font-family:"Trebuchet MS","Segoe UI",sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+.dock{position:fixed;left:28px;bottom:28px;display:flex;flex-direction:column;align-items:flex-start;gap:12px;max-height:calc(100vh - 40px);overflow-y:auto;scrollbar-width:none;border-radius:22px}
+.card{width:320px;flex:none;padding:16px;border-radius:22px;background:rgba(45,22,14,.5);backdrop-filter:blur(14px);border:1px solid rgba(255,214,160,.28);box-shadow:0 6px 20px rgba(0,0,0,.3)}
+h1{margin:0 0 2px;font-size:19px}
+p{margin:0 0 12px;font-size:13px;color:#f1cfa6}
+.video{height:200px;min-width:200px;border-radius:12px;overflow:hidden;background:#1a0d08;display:grid;place-items:center;text-align:center;font-size:13px;color:#d9b48c}
+.video iframe{width:100%;height:100%;border:0;display:block}
+.row{display:flex;align-items:center;gap:8px;margin-top:12px}
+button{width:42px;height:42px;border:0;border-radius:50%;background:rgba(255,220,170,.16);color:inherit;font-size:16px;cursor:pointer}
+button:hover{background:rgba(255,220,170,.3)}
+button:focus-visible,input:focus-visible{outline:2px solid #ffc873;outline-offset:2px}
+#play{background:#e98a3a;color:#2a130a}
+input{flex:1;min-width:0;accent-color:#e98a3a}
+.head{display:flex;align-items:flex-start;gap:8px}
+.head div{flex:1;min-width:0}
+#title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.head button{width:32px;height:32px;flex:none;font-size:14px}
+.mini{position:relative;padding:12px 16px}
+.mini .head{align-items:center}
+.mini h1{font-size:16px;line-height:32px;margin:0}
+.mini .row{justify-content:center;margin-top:6px}
+.pick{display:grid;gap:8px;margin-top:12px}
+.pick select,.pick input{width:100%;min-width:0;height:36px;padding:0 10px;border:1px solid rgba(255,214,160,.35);border-radius:10px;background:#2a160e;color:inherit;font:inherit;font-size:14px}
+.pick form{display:none;gap:8px;margin:0}
+.pick.edit form{display:flex}
+.which{display:flex;gap:8px}
+.which button{display:none;width:36px;height:36px;flex:none;font-size:15px}
+.pick.own .which button{display:block}
+.pick form button{width:auto;height:36px;padding:0 14px;border-radius:18px;font:inherit;font-size:14px;flex:none}
+#note{margin:0;font-size:13px;line-height:1.35;color:#ffd9a0}
+#note:empty{display:none}
+.dial{position:relative;width:176px;height:176px;margin:8px auto 0}
+.dial svg{width:100%;height:100%;transform:rotate(-90deg)}
+.dial circle{fill:none;stroke-width:7}
+.track{stroke:rgba(255,220,170,.16)}
+#ring{stroke:#f0933f;stroke-linecap:round;transition:stroke-dashoffset .3s linear}
+.rest #ring{stroke:#8fc07a}
+.face{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+#clock{font-size:40px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+#phase{font-size:13px;line-height:1.15;color:#f1cfa6;max-width:80px;margin:0 auto}
+#patch{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;min-height:24px;margin-top:10px}
+#patch svg{width:18px;height:24px;opacity:.28}
+#patch svg.on{opacity:1}
+#patch svg.now{opacity:.65}
+.pomo .row{justify-content:center}
+#tgo{background:#e98a3a;color:#2a130a}
+.pomo form{display:none;margin:12px 0 0}
+.pomo.setup form{display:grid;gap:10px}
+.pomo.setup .main{display:none}
+.pomo label{display:flex;align-items:center;justify-content:space-between;font-size:14px}
+.pomo input{flex:none;width:76px;padding:7px 8px;border:1px solid rgba(255,214,160,.35);border-radius:10px;background:rgba(26,13,8,.5);color:inherit;font:inherit}
+.pomo form button{width:auto;height:38px;border-radius:19px;background:#e98a3a;color:#2a130a;font:inherit;font-weight:700}
+#small{display:none;line-height:32px;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.pomo.mini .main{display:block}
+.pomo.mini .dial,.pomo.mini #patch,.pomo.mini form,.pomo.mini #gear{display:none}
+.pomo.mini .short{color:#f5a55c}
+.pomo.mini.rest .short{color:#a5d391}
+.short,.mini .long{display:none}
+.mini .short{display:inline}
+.pomo.mini #small{display:block}
+.by{position:fixed;right:20px;bottom:16px;margin:0;padding:6px 14px;border-radius:16px;background:rgba(45,22,14,.6);font-size:13px;line-height:20px;color:#f1cfa6}
+.by a{color:#ffc873;text-underline-offset:3px}
+.by a:hover{color:#fff1dc}
+.by a:focus-visible{outline:2px solid #ffc873;outline-offset:2px;border-radius:4px}
+@media(max-height:900px){.card:not(.mini) h1{font-size:17px}.dock{bottom:16px;gap:8px;max-height:calc(100vh - 24px)}.card{width:280px}.card:not(.mini){padding:12px}.dial{width:116px;height:116px;margin-top:0}#clock{font-size:28px}#phase{font-size:12px}#patch{margin-top:6px}.row{margin-top:6px}.pick{margin-top:8px}}
+@media(max-width:640px){.by{top:12px;right:12px;bottom:auto}.dock{left:12px;right:12px;bottom:12px}.card{width:100%}}
+.single #prev,.single #next{display:none}
+@media(max-height:480px) and (orientation:landscape){.dock{left:12px;right:12px;bottom:12px;flex-direction:row-reverse;justify-content:space-between;align-items:flex-end;pointer-events:none}.card{pointer-events:auto}.card.pomo{width:230px}.player .head{display:none}.player .row{margin-top:8px}.by{top:12px;right:12px;bottom:auto}}
+</style>
+</head>
+<body>
+<canvas id="scene" role="img" aria-label="Зайка в наушниках пишет в тетради в новогодней мансарде"></canvas>
+<div class="dock">
+<section class="card pomo" id="pomo" aria-label="Таймер помодоро">
+<div class="head"><div><h1><span class="long">Морковный таймер</span><span class="short" id="mode">Фокус</span></h1></div><span id="small">25:00</span>
+<button id="gear" aria-label="Настройки таймера" aria-expanded="false">⚙</button>
+<button id="pfold" aria-label="Свернуть таймер" aria-expanded="true">▾</button></div>
+<div class="main">
+<div class="dial"><svg viewBox="0 0 176 176" aria-hidden="true"><circle class="track" cx="88" cy="88" r="82"/><circle id="ring" cx="88" cy="88" r="82" pathLength="100" stroke-dasharray="100"/></svg>
+<div class="face"><div id="clock">25:00</div><div id="phase">Фокус</div></div></div>
+<div id="patch" role="img"></div>
+<div class="row">
+<button id="treset" aria-label="Начать заново">↺</button>
+<button id="tgo" aria-label="Запустить или остановить таймер">▶</button>
+<button id="tskip" aria-label="Пропустить этап">⏭</button>
+</div></div>
+<form id="setup">
+<label>Фокус, минут <input id="sfocus" type="number" min="1" max="180" required></label>
+<label>Перерыв, минут <input id="srest" type="number" min="1" max="60" required></label>
+<label>Сколько морковок <input id="scount" type="number" min="1" max="12" required></label>
+<button type="submit">Сохранить</button>
+</form>
+</section>
+<section class="card player" aria-label="Плеер">
+<div class="head"><div><h1>2R lofi radio</h1>
+<p id="title">Биты, чтобы учиться и кодить</p></div></div>
+<div class="video"><div id="yt">Загружаю YouTube…</div></div>
+<div class="row">
+<button id="prev" aria-label="Предыдущий трек">⏮</button>
+<button id="play" aria-label="Играть или пауза">▶</button>
+<button id="next" aria-label="Следующий трек">⏭</button>
+<input id="vol" type="range" min="0" max="100" value="60" aria-label="Громкость">
+</div>
+<div class="pick" id="pick">
+<div class="which"><select id="list" aria-label="Плейлист"></select><button id="edit" type="button" aria-label="Изменить ссылку" aria-expanded="false">✎</button></div>
+<form id="own"><input id="link" type="text" inputmode="url" placeholder="Ссылка на YouTube" aria-label="Ссылка на плейлист или видео YouTube"><button type="submit">Включить</button></form>
+<p id="note" role="status"></p>
+</div>
+</section>
+</div>
+<p class="by">Сделала <a href="https://t.me/azuresoup" target="_blank" rel="noopener">azuresoup</a> для <a href="https://2r.ru/" target="_blank" rel="noopener">2R</a></p>
+<script>
+const PLAYLISTS=[
+  ['American Berserk · 1 час','Opk_kqU1wX8'],
+  ['Minecraft lofi · GameChops','PLBsm_SagFMmdJCepouq6kksuI_084UbHm'],
+  ['Minecraft, оригинал · C418','OLAK5uy_nhQ2EVQRbH-uWJbaesYXRQGZMzinN0qqg'],
+  ['Stardew Valley lofi · GameChops','PLBsm_SagFMmdGYU008T4AqThowBOeZcNs'],
+  ['Zelda & Chill · Mikel','PLBsm_SagFMmefZzqPX4iD8FxlbQMI5eHs'],
+  ['Зимний lofi · Chillhop','PLt7bG0K25iXh5RbylpYcJwsHBpM0dGc2i']
+];
+const W=1672,H=941,cv=document.getElementById('scene'),c=cv.getContext('2d'),img=new Image();
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const bulbs=[[83,47],[134,54],[191,29],[255,8],[291,61],[354,49],[403,10],[642,79],[709,69],[765,47],[797,44],[876,4],[1084,3],[1144,31],[1176,65],[1225,78],[1268,86],[1307,87],[1352,76],[1390,61],[1429,44],[1466,12]].map(([x,y])=>[W-x,y]);
+const flakes=Array.from({length:90},()=>({x:Math.random()*470,y:Math.random()*400,r:.8+Math.random()*2,v:12+Math.random()*22,p:Math.random()*6.28}));
+const panes=new Path2D();panes.rect(466,47,66,174);panes.rect(466,238,66,133);panes.rect(547,47,139,174);panes.rect(547,238,139,133);panes.rect(714,47,110,174);panes.rect(714,238,110,133);panes.rect(840,47,93,174);panes.rect(840,238,93,133);panes.rect(614,387,72,29);panes.rect(714,387,110,54);panes.rect(840,387,66,29);
+const colors=['255,70,60','255,190,60','70,220,110','70,150,255','255,100,200'];
+function glow(x,y,r,a,k='255,175,75'){const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(${k},${a})`);g.addColorStop(1,`rgba(${k},0)`);c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r)}
+const K=W/1280,KY=H/720,FPS=24,BODY=[650,40,420,570],CAT=[344,291,173,109];
+let film=null;
+const phone=Math.min(innerWidth,innerHeight)<641;
+async function load(){
+  const r=await fetch(phone?'assets/frames_small.bin?v=1':'assets/frames.bin?v=9');if(!r.ok)return;
+  const b=await r.blob(),[n,m]=new Uint32Array(await b.slice(0,8).arrayBuffer());
+  const len=new Uint32Array(await b.slice(8,8+m*4).arrayBuffer()),pose=new Float32Array(await b.slice(8+m*4,8+m*4+n*24).arrayBuffer());
+  const parts=[];let at=8+m*4+n*24;
+  for(const l of len){parts.push(b.slice(at,at+l,'image/webp'));at+=l}
+  const cat=await Promise.all(parts.slice(n,2*n).map(x=>createImageBitmap(x))),lids=await Promise.all(parts.slice(2*n).map(x=>createImageBitmap(x)));
+  film={n,parts,pose,cat,lids,ready:new Map(),busy:new Set(),pos:0,at:0,now:-1,blink:0};
+}
+if(!still)load().catch(()=>{});
+const turn=(q,n)=>q%n;
+function feed(){
+  const {n,parts,ready,busy,pos}=film,want=new Set();
+  for(let a=0;a<12;a++)want.add(turn(Math.floor(pos)+a,n));
+  for(const [i,x] of ready)if(!want.has(i)&&i!==film.now){x.close();ready.delete(i)}
+  for(const i of want){
+    if(busy.size>=4)break;
+    if(ready.has(i)||busy.has(i))continue;
+    busy.add(i);createImageBitmap(parts[i]).then(x=>ready.set(i,x)).catch(()=>{}).finally(()=>busy.delete(i));
+  }
+}
+function motion(ms){
+  if(!film)return;
+  const step=Math.min(ms-(film.at||ms),80)*FPS/1000,next=film.pos+step,i=turn(Math.floor(next),film.n);
+  film.at=ms;
+  if(film.ready.has(i)){film.pos=next;film.now=i}
+  feed();
+  if(film.now<0)return;
+  const put=(x,b)=>c.drawImage(x,b[0]*K,b[1]*KY,b[2]*K,b[3]*KY);
+  put(film.ready.get(film.now),BODY);put(film.cat[film.now],CAT);
+}
+const bg=document.createElement('canvas'),bc=bg.getContext('2d');
+let drawn=-1,fresh=true,room=0;
+function draw(ms){
+  if(!still){requestAnimationFrame(draw);if(ms-drawn<15&&drawn>=0)return;drawn=ms}
+  const t=ms/1000,d=Math.min(devicePixelRatio||1,2),w=innerWidth*d,h=innerHeight*d;
+  if(cv.width!==Math.round(w)||cv.height!==Math.round(h)){cv.width=bg.width=Math.round(w);cv.height=bg.height=Math.round(h);fresh=true}
+  const tall=innerWidth<641&&innerHeight>innerWidth&&room>0;
+  const s=tall?Math.min(h/H,Math.max(room*d/560,w/W)):Math.max(w/W,h/H);
+  c.setTransform(s,0,0,s,tall?Math.min(0,Math.max(w-W*s,w/2-1100*s)):(w-W*s)*(innerWidth<innerHeight?.68:.5),tall?0:(h-H*s)/2);
+  if(fresh){fresh=false;bc.setTransform(1,0,0,1,0,0);bc.fillStyle='#24130d';bc.fillRect(0,0,bg.width,bg.height);bc.setTransform(c.getTransform());bc.imageSmoothingQuality='high';bc.drawImage(img,0,0,W,H)}
+  c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(bg,0,0);c.restore();motion(ms);
+  c.save();c.beginPath();c.arc(699,284,232,0,7);c.clip();c.clip(panes);
+  c.fillStyle='rgba(255,255,255,.85)';
+  for(const f of flakes){const y=(f.y+t*f.v)%400,x=f.x+Math.sin(t*.7+f.p)*9;c.beginPath();c.arc(465+x,25+y,f.r,0,7);c.fill()}
+  c.restore();
+  c.globalCompositeOperation='multiply';
+  bulbs.forEach(([x,y],i)=>{const k=colors[i%5],g=c.createRadialGradient(x,y,0,x,y,24);g.addColorStop(0,`rgba(${k},.95)`);g.addColorStop(.5,`rgba(${k},.9)`);g.addColorStop(1,`rgba(${k},0)`);c.fillStyle=g;c.fillRect(x-24,y-24,48,48)});
+  c.globalCompositeOperation='screen';
+  bulbs.forEach(([x,y],i)=>glow(x,y,46,.5+.3*Math.sin(t*1.3+i*1.9),colors[i%5]));
+  const f=.3+.06*Math.sin(t*7)+.05*Math.sin(t*11.3);
+  glow(712,585,210,f);glow(1610,430,110,f*.8);
+  c.globalCompositeOperation='source-over';
+  for(let i=0;i<7;i++){const k=(t*.16+i/7)%1;c.fillStyle=`rgba(255,240,220,${.13*Math.sin(k*Math.PI)})`;c.beginPath();c.arc(866+Math.sin(k*5+i)*9,566-k*105,6+k*12,0,7);c.fill()}
+  if(tall&&H*s<h){const g=c.createLinearGradient(0,H-260,0,H);g.addColorStop(0,'rgba(36,19,13,0)');g.addColorStop(1,'#24130d');c.fillStyle=g;c.fillRect(0,H-260,W,262)}
+}
+img.onload=()=>requestAnimationFrame(draw);
+if(still)addEventListener('resize',()=>requestAnimationFrame(draw));
+img.src='assets/scene.webp?v=13';
+
+const $=id=>document.getElementById(id);
+const panel=document.querySelector('.player');
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+function folding(card,btn,key,name,start){
+  const set=m=>{card.classList.toggle('mini',m);btn.textContent=m?'▴':'▾';btn.setAttribute('aria-expanded',String(!m));btn.setAttribute('aria-label',(m?'Развернуть ':'Свернуть ')+name)};
+  btn.onclick=()=>{const m=!card.classList.contains('mini');set(m);store.set(key,m?'1':'0')};
+  const v=store.get(key);set(v===null?start:v==='1');
+}
+new ResizeObserver(()=>{if($('pick').classList.contains('edit')||$('note').textContent)return;room=innerHeight-126-panel.offsetHeight;fresh=true;if(still)requestAnimationFrame(draw)}).observe(panel);
+addEventListener('resize',()=>{room=innerHeight-126-panel.offsetHeight;fresh=true});
+folding($('pomo'),$('pfold'),'pomo-mini','таймер',innerHeight<640||innerWidth<641);
+
+const carrot='<path d="M9 23C5 18 3 12 4 9c1-2 9-2 10 0 1 3-1 9-5 14z" fill="#f0893a"/><path d="M9 8C7 6 5 5 4 2c3 0 4 2 5 3 0-2 0-4 1-5 2 2 1 4 1 5 1-1 2-2 4-2-1 3-3 4-6 5z" fill="#79b158"/>';
+let cfg={focus:25,rest:5,count:4};
+try{const v=JSON.parse(store.get('pomo-cfg'));if(v&&v.focus>0&&v.rest>0&&v.count>0)cfg=v}catch(e){}
+let phase='focus',done=0,left=cfg.focus*60,span=left,end=0,audio;
+const total=()=>(phase==='rest'?cfg.rest:cfg.focus)*60;
+const save=()=>store.set('pomo-now',JSON.stringify({phase,done,left,span,end,at:Date.now()}));
+function paint(){
+  const t=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');
+  $('clock').textContent=$('small').textContent=t;
+  $('mode').textContent=$('phase').textContent=phase==='over'?'Отличная работа!':phase==='rest'?'Перерыв':'Фокус';
+  $('ring').style.strokeDashoffset=phase==='over'?0:100-100*left/span;
+  $('tgo').textContent=end?'⏸':'▶';
+  $('pomo').classList.toggle('rest',phase!=='focus');
+  document.title=end?t+' · 2R lofi radio':'2R lofi radio';
+}
+function patch(){$('patch').innerHTML=Array.from({length:cfg.count},(_,i)=>`<svg viewBox="0 0 18 24" class="${i<done?'on':i===done&&phase==='focus'?'now':''}">${carrot}</svg>`).join('');$('patch').setAttribute('aria-label',`Собрано морковок: ${done} из ${cfg.count}`)}
+function chime(){if(!audio)return;[523,659,784].forEach((q,i)=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.25;o.frequency.value=q;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+1);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+1.1)})}
+function next(){
+  const run=!!end;
+  if(phase==='focus'){done++;phase=done>=cfg.count?'over':'rest'}else if(phase==='rest')phase=done>=cfg.count?'over':'focus';
+  span=total();left=phase==='over'?0:span;end=run&&phase!=='over'?Date.now()+left*1000:0;patch();paint();save();
+}
+function reset(){phase='focus';done=0;left=span=cfg.focus*60;end=0;patch();paint();save()}
+setInterval(()=>{if(!end)return;left=Math.max(0,Math.ceil((end-Date.now())/1000));if(left)paint();else{next();chime()}},250);
+$('tgo').onclick=()=>{audio=audio||new AudioContext();audio.resume();if(phase==='over')reset();if(end){left=Math.max(1,Math.ceil((end-Date.now())/1000));end=0}else end=Date.now()+left*1000;paint();save()};
+$('treset').onclick=reset;
+$('tskip').onclick=()=>{if(phase!=='over')next()};
+function setup(on){$('pomo').classList.toggle('setup',on);$('gear').setAttribute('aria-expanded',String(on));if(on){$('sfocus').value=cfg.focus;$('srest').value=cfg.rest;$('scount').value=cfg.count}}
+$('gear').onclick=()=>setup(!$('pomo').classList.contains('setup'));
+$('setup').onsubmit=e=>{e.preventDefault();cfg={focus:+$('sfocus').value,rest:+$('srest').value,count:+$('scount').value};store.set('pomo-cfg',JSON.stringify(cfg));if(phase==='over'||!end&&!done&&left===span)reset();else{patch();paint()}setup(false)};
+function restore(){
+  let v;try{v=JSON.parse(store.get('pomo-now'))}catch(e){}
+  if(!v||!['focus','rest','over'].includes(v.phase)||!(v.span>0)||!(v.left>=0)||!(v.done>=0)||!(Date.now()-Math.max(v.at,v.end)<432e5))return reset();
+  ({phase,done,left,span,end}=v);
+  if(end&&end<=Date.now()){end=0;next();return}
+  if(end)left=Math.ceil((end-Date.now())/1000);
+  patch();paint();
+}
+restore();
+addEventListener('pointerdown',()=>{audio=audio||new AudioContext();audio.resume()},{once:true});
+function parse(t){
+  t=t.trim();
+  if(/^(PL|OLAK5uy_|UU|FL)[\w-]{10,}$/.test(t))return{list:t};
+  let u;try{u=new URL(/^https?:/i.test(t)?t:'https://'+t)}catch(e){return null}
+  const h=u.hostname.replace(/^(www|m|music)\./,'');
+  if(h!=='youtube.com'&&h!=='youtu.be'&&h!=='youtube-nocookie.com')return null;
+  const list=u.searchParams.get('list'),path=u.pathname.split('/');
+  const v=h==='youtu.be'?path[1]:u.searchParams.get('v')||(/^(live|embed|shorts)$/.test(path[1])?path[2]:'');
+  if(list&&/^[\w-]{10,}$/.test(list)&&!/^(RD|WL|LL|LM)/.test(list))return{list};
+  if(v&&/^[\w-]{11}$/.test(v))return{video:v};
+  return list?{closed:true}:null;
+}
+const sel=$('list'),note=t=>{$('note').textContent=t};
+PLAYLISTS.forEach(([n,id])=>sel.add(new Option(n,id)));
+sel.add(new Option('Свой плейлист…','own'));
+let p,ready=false,api=false,fails=0,timer,own=store.get('own')||'';
+if(store.get('vol')!==null)$('vol').value=store.get('vol');
+$('link').value=own;
+const saved=store.get('list');
+if(saved&&(saved==='own'?parse(own):PLAYLISTS.some(x=>x[1]===saved)))sel.value=saved;
+const source=()=>sel.value==='own'?parse(own):sel.value.length===11?{video:sel.value}:{list:sel.value};
+function open(play){
+  const q=source();if(!q||!api)return;
+  if(p)p.destroy();
+  panel.classList.toggle('single',!!q.video);
+  ready=false;fails=0;note('');clearTimeout(timer);panel.classList.remove('playing');$('title').textContent='Биты, чтобы учиться и кодить';$('play').textContent='▶';
+  document.querySelector('.video').innerHTML='<div id="yt"></div>';
+  const bad=()=>note('YouTube не даёт включить это здесь. Проверь, что плейлист открыт по ссылке, или выбери другой.');
+  const me=p=new YT.Player('yt',{...(q.video&&{videoId:q.video}),playerVars:{playsinline:1,autoplay:play?1:0,...(q.list&&{listType:'playlist',list:q.list})},events:{
+    onReady:()=>{if(me!==p)return;ready=true;p.setVolume(+$('vol').value);if(q.list)p.setLoop(true);const v=p.getVideoData();if(v&&v.title)$('title').textContent=v.title;if(play)p.playVideo();if(q.list)timer=setTimeout(()=>{if(me===p&&!(p.getPlaylist()||[]).length)bad()},6000)},
+    onStateChange:e=>{if(me!==p)return;if(e.data===0&&q.video)p.playVideo();$('play').textContent=e.data===1||e.data===3?'⏸':'▶';panel.classList.toggle('playing',e.data===1||e.data===3);if(e.data===1){fails=0;note('')}const v=p.getVideoData();if(v&&v.title)$('title').textContent=v.title},
+    onError:()=>{if(me!==p)return;const n=(p.getPlaylist()||[]).length;if(++fails<Math.min(n,6))p.nextVideo();else bad()}}});
+}
+function edit(on){$('pick').classList.toggle('edit',on);$('edit').setAttribute('aria-expanded',String(on));if(on)$('link').focus()}
+function mode(){const mine=sel.value==='own';$('pick').classList.toggle('own',mine);edit(mine&&!parse(own))}
+$('edit').onclick=()=>edit(!$('pick').classList.contains('edit'));
+mode();
+sel.onchange=()=>{mode();note('');if(sel.value==='own'){if(!parse(own)){$('link').focus();return}}store.set('list',sel.value);open(true)};
+$('own').onsubmit=e=>{
+  e.preventDefault();const t=$('link').value,q=parse(t);
+  if(!q)return note('Не похоже на ссылку YouTube. Скопируй её из адресной строки или кнопки «Поделиться».');
+  if(q.closed)return note('Это личная подборка, её видишь только ты. Нужен открытый плейлист или доступный по ссылке.');
+  own=t;store.set('own',t);store.set('list','own');edit(false);open(true);
+};
+window.onYouTubeIframeAPIReady=()=>{api=true;open(false)};
+const tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';tag.onerror=()=>note('Не получилось загрузить YouTube.');document.head.append(tag);
+$('play').onclick=()=>{if(ready)[1,3].includes(p.getPlayerState())?p.pauseVideo():p.playVideo()};
+$('prev').onclick=()=>{if(ready)p.previousVideo()};
+$('next').onclick=()=>{if(ready)p.nextVideo()};
+$('vol').oninput=e=>{store.set('vol',e.target.value);if(ready)p.setVolume(+e.target.value)};
+</script>
+</body>
+</html>
